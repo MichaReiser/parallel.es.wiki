@@ -1,15 +1,40 @@
 This page describes the reasons for the chosen programing model and the consequences thereof. 
 
-The main goal of the library is to provide a convenient api for solving problems parallel without the need for a deep  understanding of underlining the und technologies or paradigms. Parallelizing the problems can be used to reduce the needed time to solve the problem or improving the user experience.
+The main goal of the library is to provide a convenient api for solving problems parallel without the need for a deep  understanding of the underlining technologies or paradigms. The project does not aim to solve all problems nor to provide a high performance parallelization framework (performance is an important matter, but not the main goal). If performance is the most critical criteria, a plain web worker implementation should be considered instead. 
 
-## Reactive vs Imperative
-The used api is reactive, compared to other libraries that are mostly imperative (e.g. [thread.js](https://github.com/andywer/threads.js)). The main disadvantage of a reactive api is its non intuitive usage in an imperative language like JavaScript. Therefore, it might require some unusable approaches to solve certain problems or might not be suited to solve some problems after all. However, a reactive api has been chosen for the following reasons
+The library provides at one hand a low level, task based api, and at the other hand a high level reactive api. The level api allows to schedule arrow function (lambda) or traditional functions as task on a background worker. The reactive API is based on the low level API and therefore the same memory model applies for both apis. Therefore, the common [memory model](#memory-model) is explained first, followed by the [low level api](#low-level-api) and finally the [reactive](#reactive-api) programing model is explained.
 
-* Intelligent API: A reactive api adds additional information to the runtime of what the user wants to achieve. This additional knowledge can be used to automatically parallelize a problem without additional work of the user. However, the api should allow the user to perform fine tuning - for cases where the heuristic fails or does not perform optimal. In a pure imperative API, parallelization needs to be explicitly performed by the user and is therefore less convenient. 
+# Memory Model
+The ECMAScript defined memory model applies for all functions. However, further restrictions apply for functions executed in a background worker. The library is environment (Browser, NodeJS) independent, therefore the memory model of the library only allows what the least common denominator of all these environments guarantees to be safe.  The following section defines the memory model for functions executed on a background worker. 
+
+## Access to Closure
+It's very common for JavaScript to access variables from the enclosing Closures. As the function might need to be serialized for transmission to the background worker, access to variables from the enclosing closure are prohibited.
+This restriction is weakened if using the static code rewriter. The static code writer makes `const` variables from the enclosing closure available by creating a snapshot. Access to `let` or `var` variables however is only allowed if it is (almost) certain that there are no write access affecting the given variable exist. 
+
+It's to be noted that changes to object structures are not propagated between the main thread and the workers even if access to those objects (as they are defined as const variable) is allowed. As mentioned, the library creates a snapshot of the accessed variables from the enclosing Closure at the moment the task is scheduled onto the thread pool.
+
+## Data Passing
+Data passed from the main thread to a background thread - or vice versa - needs to be serializable using the [structured clone algorithm](https://developer.mozilla.org/en-US/docs/Web/API/Web_Workers_API/Structured_clone_algorithm). The main consequence of this restriction is, that only data values can be passed but not functions or `Error`s. Therefore, serialized objects no longer posses any methods.
+
+Structured cloning is a WebAPI and therefore not available in all environments (e.g. NodeJS or older browsers). There exist various libraries implementing the algorithm and therefore can be applied if needed. However, for most circumstances the JSON serialization should be sufficient anyway (main advantage is support for cyclic structures). 
+
+# Low Level API
+The low level api is mostly described by the `parallel.schedule(function): ITask` method and allows to execute a single method on a worker thread. The task implements the `Promise` api for error handling and querying the result. The API is offered for users needing full control over the task and how the problem is parallelized. 
+
+The current implementation does not provide any further low level constructs like *joining*, *locks* or *semaphore*s. As JavaScript does not have shared memory, further investigation is needed for each of these features if they make sense in this environment or if better alternatives exist. However, these construct might be useful to solve more sophisticated problems. 
+
+# Reactive API
+
+The reactive API provides an even more convenient method for solving problems and taking benefit from the computational power available on modern devices. The reactive API is data flow based. The user describes how data is to be transformed and the implementation takes care of splitting the work into tasks and coordination of them. The aim of the API is to provide a very convenient way to perform computations parallel without the need to understand the underlining details but still offering enough control for fine tuning. The main benefits of a reactive API are:
+
+* Intelligent API: A reactive api provides additional information to the runtime. This additional knowledge can be used to automatically parallelize a problem without additional effort of the user. However, the api allows the user to perform fine tuning - for cases where the heuristic fails or does not perform optimal. In a pure imperative API, parallelization needs to be explicitly performed by the user and is therefore less convenient. 
 * Static Analyzable: The API should contain enough information to allow static analysis and code rewriting to overcome the many restriction caused by the serialization of functions (debugging support, access to closure). Identifying potentially parallel code in an imperative environment is far more complicated. 
-* The project does not aim to solve all problems nor to provide a high performance parallelization framework (performance is an important matter, but not the main goal). If performance is the most critical criteria, a plain web worker implementation should be considered instead. 
 
-However, the implementation exposes the low level `schedule` method that allows to schedule a single, imperative task onto the thread pool for convenience. 
+## Memory Model
+Further restrictions apply for the reactive api. 
+
+### Environment
+There is the possibility to define an environment for a parallel job. The parallel job is an object structure that allows to pass additional data from the main thread to the background worker or storing state for a *specific worker instance*. The environment state is worker local and therefore, changes are not reflected between the web workers executing the parallel job nor is the environment available after completion of the task. 
 
 ## Joining 
 
