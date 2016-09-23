@@ -1,6 +1,6 @@
 # Task Model
 
-![Task Model](../raw/master/doc/Task%20Model.png)
+![Task Model](images/Task%20Model.png)
 
 ## ITask
 
