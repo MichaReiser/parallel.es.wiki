@@ -7,7 +7,9 @@ The used api is reactive, compared to other libraries that are mostly imperative
 
 * Intelligent API: A reactive api adds additional information to the runtime of what the user wants to achieve. This additional knowledge can be used to automatically parallelize a problem without additional work of the user. However, the api should allow the user to perform fine tuning - for cases where the heuristic fails or does not perform optimal. In a pure imperative API, parallelization needs to be explicitly performed by the user and is therefore less convenient. 
 * Static Analyzable: The API should contain enough information to allow static analysis and code rewriting to overcome the many restriction caused by the serialization of functions (debugging support, access to closure). Identifying potentially parallel code in an imperative environment is far more complicated. 
-* 
+* The project does not aim to solve all problems nor to provide a high performance parallelization framework (performance is an important matter, but not the main goal). If performance is the most critical criteria, a plain web worker implementation should be considered instead. 
+
+However, the implementation exposes the low level `schedule` method that allows to schedule a single, imperative task onto the thread pool for convenience. 
 
 ## Joining 
 
