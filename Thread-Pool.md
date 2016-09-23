@@ -1,6 +1,6 @@
 # Thread Pool Architecture
 
-This document describes the overall architecture of the thread pool and the scheduling of tasks onto those. The document does neither describe the complete nor exact api. The task model is described in [Task Model](./Task%20Model.md)
+This document describes the overall architecture of the thread pool and the scheduling of tasks onto those. The document does neither describe the complete nor exact api. The task model is described in [Task Model](./Task%20Model)
 
 ![Thread Pool Overview](./doc/Thread%20Pool.png)
 
