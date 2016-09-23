@@ -51,10 +51,8 @@ Further restrictions apply for the reactive API.
 ### Environment
 There is the possibility to define an environment for a parallel job. The parallel job is an object structure that allows to pass additional data from the main thread to the background worker or storing state for a *specific worker instance*. The environment state is worker local and therefore, changes are not reflected between the web workers executing the parallel job nor is the environment available after completion of the task. 
 
-## Joining 
-
-
-## Recursion
+## Further Extensions
+### Recursion
 Recursion can be supported by providing an `expand(enter, exit)` method. The `expand` method is called for every element and returns an array. The method is then called again for each element it has returned.
 
 ```ts
