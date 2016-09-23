@@ -1,6 +1,6 @@
 # Parallel
 
-The parallel implementation makes heavy use of the [Thread Pool Infrastructure](./Thread%20Pool%20Architecture.md). It is mainly a convenience api that automatically splits the work to have a greater benefit of the available computation hardware. 
+The parallel implementation makes heavy use of the [Thread Pool Infrastructure](./Thread%20Pool). It is mainly a convenience api that automatically splits the work to have a greater benefit of the available computation hardware. 
 
 ![Parallel](./doc/Parallel.png)
 
