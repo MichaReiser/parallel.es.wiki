@@ -2,7 +2,7 @@
 
 The parallel implementation makes heavy use of the [Thread Pool Infrastructure](./Thread%20Pool). It is mainly a convenience api that automatically splits the work to have a greater benefit of the available computation hardware. 
 
-![Parallel](../../raw/master/doc/Parallel.png)
+![Parallel](../raw/master/doc/Parallel.png)
 
 ## IParallel
 Main facade that allows to create `IParallelChain` objects. The api is descriptive.
