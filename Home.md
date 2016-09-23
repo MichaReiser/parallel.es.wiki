@@ -1,1 +1,1 @@
-Welcome to the parallel.es wiki!
+The overall Architecture is described in [Thread Pool](./Thread%20Pool), [Task Model](./Task%20Model) and [Parallel](./Parallel)
