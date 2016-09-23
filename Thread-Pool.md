@@ -2,7 +2,7 @@
 
 This document describes the overall architecture of the thread pool and the scheduling of tasks onto those. The document does neither describe the complete nor exact api. The task model is described in [Task Model](./Task%20Model)
 
-![Thread Pool Overview](./doc/Thread%20Pool.png)
+![Thread Pool Overview](../raw/master/doc/Thread%20Pool.png)
 
 ## IThreadPool
 The Thread pool provides mainly two functions for scheduling tasks onto a background worker. The `schedule` function accepts a function and the thread pool is responsible that the function is made available on the background worker. The second `scheduleTask` function allows the caller to define the task himself. This allows to schedule more complex functions onto the background worker.
