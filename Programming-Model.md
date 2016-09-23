@@ -1,8 +1,8 @@
 This page describes the reasons for the chosen programing model and the consequences thereof. 
 
-The main goal of the library is to provide a convenient api for solving problems parallel without the need for a deep  understanding of the underlining technologies or paradigms. The project does not aim to solve all problems nor to provide a high performance parallelization framework (performance is an important matter, but not the main goal). If performance is the most critical criteria, a plain web worker implementation should be considered instead. 
+The main goal of the library is to provide a convenient API for solving problems parallel without the need for a deep  understanding of the underlining technologies or paradigms. The project does not aim to solve all problems nor to provide a high performance parallelization framework (performance is an important matter, but not the main goal). If performance is the most critical criteria, a plain web worker / child process / you name it implementation should be considered instead. 
 
-The library provides at one hand a low level, task based api, and at the other hand a high level reactive api. The level api allows to schedule arrow function (lambda) or traditional functions as task on a background worker. The reactive API is based on the low level API and therefore the same memory model applies for both apis. Therefore, the common [memory model](#memory-model) is explained first, followed by the [low level api](#low-level-api) and finally the [reactive](#reactive-api) programing model is explained.
+The library provides at one hand a low level, task based API, and at the other hand a high level reactive API. These APIs are not exclusive, the idea is to provide the appropriate tools to solve a wide set of problems conveniently. The low level API allows to schedule arrow function (lambda) or traditional functions as task on a background worker. The reactive API is based on the low level API and therefore the same memory model applies for both APIs. First, the common [memory model](#memory-model) is explained, followed by the [low level API](#low-level-api) and finally the [reactive](#reactive-API) programing model is explained.
 
 # Memory Model
 The ECMAScript defined memory model applies for all functions. However, further restrictions apply for functions executed in a background worker. The library is environment (Browser, NodeJS) independent, therefore the memory model of the library only allows what the least common denominator of all these environments guarantees to be safe.  The following section defines the memory model for functions executed on a background worker. 
@@ -19,19 +19,34 @@ Data passed from the main thread to a background thread - or vice versa - needs 
 Structured cloning is a WebAPI and therefore not available in all environments (e.g. NodeJS or older browsers). There exist various libraries implementing the algorithm and therefore can be applied if needed. However, for most circumstances the JSON serialization should be sufficient anyway (main advantage is support for cyclic structures). 
 
 # Low Level API
-The low level api is mostly described by the `parallel.schedule(function): ITask` method and allows to execute a single method on a worker thread. The task implements the `Promise` api for error handling and querying the result. The API is offered for users needing full control over the task and how the problem is parallelized. 
+The low level API is mostly described by the `parallel.schedule(function): ITask` method and allows to execute a single method on a worker thread. The task implements the `Promise` API for error handling and querying the result. The API is offered for users needing full control over the task and how the problem is parallelized. 
+
+```ts
+parallel.schedule(function (arg) {
+    // compute
+    return value;
+}, 10).then(result => console.log(result), reason => console.error(reason));
+```
 
 The current implementation does not provide any further low level constructs like *joining*, *locks* or *semaphore*s. As JavaScript does not have shared memory, further investigation is needed for each of these features if they make sense in this environment or if better alternatives exist. However, these construct might be useful to solve more sophisticated problems. 
 
 # Reactive API
 
-The reactive API provides an even more convenient method for solving problems and taking benefit from the computational power available on modern devices. The reactive API is data flow based. The user describes how data is to be transformed and the implementation takes care of splitting the work into tasks and coordination of them. The aim of the API is to provide a very convenient way to perform computations parallel without the need to understand the underlining details but still offering enough control for fine tuning. The main benefits of a reactive API are:
+```
+parallel
+    .range(100000)
+    .filter(value => value % 2 === 0)
+    .map(value => value ** 2)
+    .subscribe((subResult, taskIndex) => console.log(`Sub Result from ${taskIndex}`, subResult))
+    .then(result => console.log("End result", result);
+```
 
-* Intelligent API: A reactive api provides additional information to the runtime. This additional knowledge can be used to automatically parallelize a problem without additional effort of the user. However, the api allows the user to perform fine tuning - for cases where the heuristic fails or does not perform optimal. In a pure imperative API, parallelization needs to be explicitly performed by the user and is therefore less convenient. 
-* Static Analyzable: The API should contain enough information to allow static analysis and code rewriting to overcome the many restriction caused by the serialization of functions (debugging support, access to closure). Identifying potentially parallel code in an imperative environment is far more complicated. 
+The reactive API provides an even more convenient method for solving problems in parallel and therefore taking benefit of the computation power available on modern devices. The reactive API is data flow based. The user describes how data is to be transformed and the implementation takes care of splitting the work into tasks and coordinating them. The aim of the API is to provide a very convenient way to perform computations parallel without the need to understand the underlining details but still offering enough control for fine tuning. 
+
+The main benefits of a reactive API is that the API describes the intent of the user. This information about the intent can be used by the runtime to split the work into multiple tasks and find an appropriate scheduling without any further steps required by the user - making the API simpler to use. However, the API allows the user to fine tune the scheduling for cases where the heuristic fails or does not perform optimal. In a pure imperative API, parallelization needs to be explicitly performed by the user and is therefore less convenient. 
 
 ## Memory Model
-Further restrictions apply for the reactive api. 
+Further restrictions apply for the reactive API. 
 
 ### Environment
 There is the possibility to define an environment for a parallel job. The parallel job is an object structure that allows to pass additional data from the main thread to the background worker or storing state for a *specific worker instance*. The environment state is worker local and therefore, changes are not reflected between the web workers executing the parallel job nor is the environment available after completion of the task. 
