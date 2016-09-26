@@ -13,13 +13,19 @@ This restriction is weakened if using the static code rewriter. The static code 
 
 It's to be noted that changes to object structures are not propagated between the main thread and the workers even if access to those objects (as they are defined as const variable) is allowed. As mentioned, the library creates a snapshot of the accessed variables from the enclosing Closure at the moment the task is scheduled onto the thread pool.
 
+## Access to This
+Access to this is prohibited for all passed functors as described in the API (is an extended form of accessing variables from the outer closure). The reason therefore is, that the `this` object is not available on the background worker. 
+
+## Access to Imports
+Access to imports  is not allowed without using the static code rewriter. The static code rewriter makes imports available to functors, with the restriction, that each worker uses its own instances of the imports. E.g. if one file exports a singleton variable, then the main thread and each worker thread use their own instance of the singleton.
+
 ## Data Passing
 Data passed from the main thread to a background thread - or vice versa - needs to be serializable using the [structured clone algorithm](https://developer.mozilla.org/en-US/docs/Web/API/Web_Workers_API/Structured_clone_algorithm). The main consequence of this restriction is, that only data values can be passed but not functions or `Error`s. Therefore, serialized objects no longer posses any methods.
 
 Structured cloning is a WebAPI and therefore not available in all environments (e.g. NodeJS or older browsers). There exist various libraries implementing the algorithm and therefore can be applied if needed. However, for most circumstances the JSON serialization should be sufficient anyway (main advantage is to support cyclic structures). 
 
 # Low Level API
-The low level API is mostly described by the `parallel.schedule(function): ITask` method and allows to execute a single method on a worker thread. The task implements the `Promise` API for error handling and querying the result. The API is offered for users needing full control over the task and how the problem is parallelized. 
+The low level API is mostly described by the `parallel.schedule(function): ITask` method and allows to execute a single function on a worker thread. The task implements the `Promise` API for error handling and querying the result. The API is offered for users needing full control over the task and how the problem is parallelized. 
 
 ```ts
 parallel.schedule(function (arg) {
@@ -28,7 +34,7 @@ parallel.schedule(function (arg) {
 }, 10).then(result => console.log(result), reason => console.error(reason));
 ```
 
-The current implementation does not provide any further low level constructs like *joining*, *locks* or *semaphore*s. As JavaScript does not have shared memory, further investigation is needed for each of these features if they make sense in this environment or if better alternatives exist. However, these construct might be useful to solve more sophisticated problems. 
+The current implementation does not provide any further low level constructs like *joining*, *locks* or *semaphore*s. As JavaScript does not have shared memory, further investigation is needed for each of these features to clarify if they are reasonable in this environment or if better alternatives exist. However, these construct might be useful to solve more sophisticated problems. 
 
 # Reactive API
 
@@ -49,7 +55,16 @@ The main benefits of a reactive API is that the API describes the intent of the 
 Further restrictions apply for the reactive API. 
 
 ### Environment
-There is the possibility to define an environment for a parallel job. The parallel job is an object structure that allows to pass additional data from the main thread to the background worker or storing state for a *specific worker instance*. The environment state is worker local and therefore, changes are not reflected between the web workers executing the parallel job nor is the environment available after completion of the task. 
+There is the possibility to define an environment for a parallel job. 
+
+```ts
+parallel.from([1, 2, 3, 4])
+    .inEnvironment({ exponent: 10 })
+    .map((value, environment) => value ** environment.exponent)
+    .then(result => console.log(result));
+```
+
+The environment is an object structure that allows to pass additional data from the main thread to the background worker or storing state for a *specific worker instance*. The environment state is worker local and therefore, changes are not reflected between the web workers executing the parallel job nor is the environment available after completion of the task. 
 
 # Further Extensions
 This section describes further, possible extensions to support more sophisticated operations. The section describes the motivation, problems facing and possible solutions.
@@ -57,12 +72,12 @@ This section describes further, possible extensions to support more sophisticate
 ## Task Continuation Support
 The current implementation performs a single task on a worker and if the task is complete, the result is transferred back to the main thread. As message passing is one of the main bottlenecks, task continuation should be supported. Task continuation allows to define a second task that builds up onto the result computed by the previous task. If the first task completes, the worker directly continues with the second task (that continues the first one). 
 
-If this approach is combined with a work stealing thread pool, the reactive job scheduling might be dramatically optimized. Each Operation could then be represented as a single task, continued by the following operation. If the operations are not balanced equally across the worker threads (e.g. if a problem is not linear and some worker complete earlier then others), then the work could be rebalanced. 
+If this approach is combined with a work stealing thread pool, the reactive job scheduling might be dramatically optimized. Each Operation could then be represented as a single task, continued by the following operation. If the operations are not balanced equally across the worker threads (e.g. if a problem is not linear and some worker complete earlier then others), then the work could be rebalanced. The problem faced is, that the environment is defined for the whole chain and a worker stealing work from another worker needs to have the exact same environment as from the worker the work has been stolen from. This limits the use cases how the environment might be used.
 
-## Work Stealing Thread Pool / Fork Join
+-> Only allow the environment for a single operation instead of for a whole parallel chain. This allows to reassign the tasks to worker as long as the operation has not been scheduled?
 
 ## Recursion for Reactive API
-Recursion can be supported by providing an `expand(enter, exit)` method. The `expand` method is called for every element and returns an array. The method is then called again for each element it has returned.
+Recursion can be supported by providing an `expand(enter, exit)` method. The `expand` method is called for every element and returns an array. The method is then called again for each element of the returned array.
 
 ```ts
 parallel
