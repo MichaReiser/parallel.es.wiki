@@ -4,15 +4,15 @@
 
 ## ITask
 
-Represents a scheduled task. The state of the task may either be queued, executing or resolved/completed. The task implements the `Promise` api for result retrieval and error handling. 
+The `ITask` represents a parallel job that runs on the thread pool. The state of the task is either queued, executing or resolved/completed. The task implements the `Promise` API for result retrieval and error handling. 
 
-Errors are silently ignored if no `onrejected` handler is registered for a task. 
+The implementation silently ignores errors if no `onrejected` handler is registered. This behavior is the default for Promises. However, the browser might report the error in the console.
 
 ## ITaskDefinition
 Serializable definition of the operations to be performed by this task. The definition consists of a unique id — assigned by the thread pool — and the main function to execute in serialized form. 
 
 ## ISerializedFunctionCall
-Serialized representation of a function call. A function call consists of the function to invoke and the parameters to pass to the function. Each serialized function can be identified by a unique id. The unique id can be used to retrieve the definition of the function.
+Serialized representation of a function call. A function call consists of the function to invoke and the parameters to pass to the function. A unique id identifies each serialized function and can be used to request the definition of the function from the master.
 
 ## IFunctionId
-Unique id assigned to each serialized function. Allows retrieval of the function definition. 
+`IFunctionId` is a unique id identifying a serialized function. 
